@@ -177,6 +177,25 @@ Provider-independent OpenAI-compatible adapter (`src/server/ai/provider.ts`). Se
 
 - `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` (run in `frontend/` and `backend/` separately)
 
+
+## Hackathon Tester Account
+
+For hackathon reviewers, a dedicated demo account can be created manually using the registration page. The login page includes a **Fill Hackathon Tester Login** button that fills these credentials automatically.
+
+| Field | Demo value |
+|---|---|
+| Email | `hackathon.tester@example.com` |
+| Password | `CareerPilotDemo@2026` |
+
+**One-time setup (before sharing the app with reviewers):**
+1. Open the deployed CareerPilot AI registration page.
+2. Register using the exact email and password shown above.
+3. Complete any required onboarding steps.
+4. Open the login page and click **Fill Hackathon Tester Login** to verify the fields are populated, then sign in.
+5. Keep this account limited to non-sensitive demo data. Do not grant it admin privileges or use real personal information.
+
+The credentials are intentionally visible in the public demo UI and README. They are for a dedicated, low-privilege tester account only; never reuse this password for a personal account or any privileged account. The account is not created automatically by deployment.
+
 ## Repository
 
 - **GitHub**: https://github.com/saranshnimje/CareerPilot-AI
