@@ -62,7 +62,101 @@ Prerequisites: Docker Desktop running.
 
 Database persistence: PostgreSQL data is stored in the Docker volume `careerpilotai_careerpilot_pg_data` (external: true). It is preserved across container restarts and rebuilds. Do not run `docker compose down -v` or `docker volume rm`.
 
-## Environment variables
+## Production Deployment
+
+### Architecture
+
+```text
+GitHub: saranshnimje/CareerPilot-AI
+          |
+          | Git integration
+          |
+    +-----+------+
+    |            |
+  Vercel       Render
+ Frontend     Backend API
+    |            |
+    +------HTTP--+
+                 |
+             Neon DB
+          PostgreSQL
+```
+
+### 1. Neon PostgreSQL Setup
+
+1. Go to https://console.neon.tech and create a new project
+2. Project name: `careerpilot-ai`
+3. Region: Choose closest to your Render backend region (e.g., `us-east-1` or `eu-central-1`)
+3. PostgreSQL version: 16 (or latest)
+4. Create a branch named `production`
+5. Copy the connection strings:
+   - **Pooled connection** (for runtime): `postgresql://user:pass@ep-xxx.region.aws.neon.tech/careerpilot?sslmode=require` → Use as `DATABASE_URL`
+   - **Direct connection** (for migrations): `postgresql://user:pass@ep-xxx.region.aws.neon.tech/careerpilot?sslmode=require` → Use as `DIRECT_URL`
+
+### 2. Render Backend Deployment
+
+1. Go to https://dashboard.render.com and create a new Web Service
+2. Connect to GitHub: `saranshnimje/CareerPilot-AI`
+3. Configuration:
+   - **Name**: `careerpilot-backend`
+   - **Root Directory**: `backend`
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./Dockerfile`
+   - **Plan**: Free (or Starter if needed)
+4. Environment Variables:
+   ```
+   DATABASE_URL=<neon-pooled-connection-string>
+   DIRECT_URL=<neon-direct-connection-string>
+   AUTH_SECRET=<generate-32-byte-random-string>
+   AUTH_URL=https://careerpilot-backend.onrender.com
+   FRONTEND_URL=https://careerpilot-ai.vercel.app
+   NODE_ENV=production
+   # Optional AI config
+   AI_PROVIDER=openrouter
+   AI_BASE_URL=https://openrouter.ai/api/v1
+   AI_API_KEY=<your-openrouter-key>
+   AI_MODEL=your-model-id
+   AI_TIMEOUT_MS=30000
+   AI_MAX_TOKENS=2000
+   AI_TEMPERATURE=0.4
+   ```
+5. Health Check Path: `/api/health`
+6. Deploy
+
+### 3. Vercel Frontend Deployment
+
+1. Go to https://vercel.com and create a new project
+2. Import from GitHub: `saranshnimje/CareerPilot-AI`
+3. Configuration:
+   - **Framework Preset**: Next.js
+   - **Root Directory**: `frontend`
+   - **Build Command**: `pnpm build`
+   - **Install Command**: `pnpm install`
+   - **Output Directory**: `.next` (default)
+4. Environment Variables:
+   ```
+   NEXT_PUBLIC_API_URL=https://careerpilot-backend.onrender.com
+   NEXT_PUBLIC_APP_URL=https://careerpilot-ai.vercel.app
+   BACKEND_URL=https://careerpilot-backend.onrender.com
+   ```
+5. Deploy
+6. After deployment, copy the frontend URL and update Render's `FRONTEND_URL` if different
+
+### 4. Post-Deployment Verification
+
+1. **Backend Health**: `curl https://careerpilot-backend.onrender.com/api/health`
+   - Should return: `{"status":"ok","databaseConfigured":true,"aiConfigured":false}`
+2. **Backend Root**: `curl https://careerpilot-backend.onrender.com/`
+   - Should return JSON service info, NOT HTML
+3. **Unknown Route**: `curl https://careerpilot-backend.onrender.com/unknown`
+   - Should return JSON 404: `{"error":{"code":"NOT_FOUND","message":"API endpoint not found."}}`
+4. **Frontend**: Open https://careerpilot-ai.vercel.app
+   - Landing page loads
+   - Register → Onboarding (7 steps) → Dashboard redirect
+   - Login/Logout works
+   - No console errors
+
+## Environment Variables
 
 ### Backend (`.env`, `.env.local`, `.env.docker`)
 - `DATABASE_URL` — PostgreSQL connection string (e.g., `postgresql://postgres:postgres@postgres:5432/careerpilot?schema=public`)
@@ -75,10 +169,17 @@ Database persistence: PostgreSQL data is stored in the Docker volume `careerpilo
 - `NEXT_PUBLIC_API_URL` — Backend API URL for browser calls (e.g., `http://localhost:4000`)
 - `BACKEND_URL` — Docker build arg for internal rewrites (e.g., `http://backend:4000`)
 
-## AI configuration
+## AI Configuration
+
 Provider-independent OpenAI-compatible adapter (`src/server/ai/provider.ts`). Set `AI_PROVIDER`, `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS`, `AI_MAX_TOKENS`, `AI_TEMPERATURE` to use any compatible provider. Leave empty for deterministic fallback mode. OmniRoute is not used.
 
 ## Commands
+
 - `pnpm dev` · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm test` (run in `frontend/` and `backend/` separately)
+
+## Repository
+
+- **GitHub**: https://github.com/saranshnimje/CareerPilot-AI
+- **Branch**: `main` (default)
 
 See planning docs: `PROJECT_BLUEPRINT.md`, `REQUIREMENTS.md`, `ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_SPECIFICATION.md`, `AI_ARCHITECTURE.md`, `SECURITY.md`, `UI_UX_SPECIFICATION.md`, `DEVELOPMENT_ROADMAP.md`.
