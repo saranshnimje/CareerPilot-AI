@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const HACKATHON_TESTER_EMAIL = "hackathon.tester@example.com";
+const HACKATHON_TESTER_PASSWORD = "CareerPilotDemo@2026";
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -17,17 +20,28 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const fillTesterCredentials = () => {
+    setEmail(HACKATHON_TESTER_EMAIL);
+    setPassword(HACKATHON_TESTER_PASSWORD);
+    setError(null);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const res = await signIn("credentials", { email, password, redirect: false, callbackUrl });
-    setLoading(false);
-    if (res?.error) {
-      setError("Invalid email or password.");
-    } else {
-      router.push(callbackUrl);
-      router.refresh();
+    try {
+      const res = await signIn("credentials", { email, password, redirect: false, callbackUrl });
+      if (res?.error) {
+        setError("Invalid email or password. For hackathon testing, use the Tester Login button to fill the demo credentials.");
+      } else {
+        router.push(callbackUrl);
+        router.refresh();
+      }
+    } catch {
+      setError("Unable to sign in right now. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -41,15 +55,18 @@ function LoginForm() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
-            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" />
           </div>
           <div className="space-y-2">
             <Label htmlFor="password">Password</Label>
-            <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <Input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
           </div>
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? "Signing in…" : "Log in"}
+          </Button>
+          <Button type="button" variant="outline" className="w-full" onClick={fillTesterCredentials} disabled={loading}>
+            Fill Hackathon Tester Login
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             No account? <a href="/register" className="text-primary underline">Register</a>
